@@ -1,0 +1,16 @@
+{
+  "plugin": "LiveEdit",
+  "version": "0.6.0",
+  "supportedExtensions": [
+    ".md",
+    ".markdown",
+    ".docx",
+    ".py",
+    ".json"
+  ],
+  "settings": {
+    "autoBackup": true,
+    "maxBackupsPerFile": 20,
+    "preserveDocxStyles": true
+  }
+}

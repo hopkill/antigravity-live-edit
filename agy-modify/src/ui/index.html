@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LiveEdit — 预览直改编辑器</title>
+  <!--INLINE_CSS-->
+</head>
+<body>
+  <div class="app-shell">
+    <div id="auroraBar" class="aurora-bar"></div>
+
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="btnToggleSidebar" class="btn btn-sm" title="显示/隐藏文件树" style="display:none">☰ 文件</button>
+        <button id="btnToggleOutline" class="btn btn-sm" title="显示/隐藏大纲目录" style="display:none">📑 大纲</button>
+        <span id="fileTitle" class="file-title">LiveEdit</span>
+        <span id="fileTypeBadge" class="badge" style="display:none"></span>
+        <span id="rwBadge" class="badge badge-rw" style="display:none">可保存</span>
+        <span id="dirtyBadge" class="badge badge-dirty" style="display:none">● 未保存</span>
+      </div>
+
+      <div id="viewSwitcher" class="topbar-center"></div>
+
+      <div class="topbar-right">
+        <button id="btnPyRun" class="btn btn-sm btn-run" title="使用选定的 PyCharm/Conda/系统 Python 试运行当前脚本 (F5)" style="display:none">▶ 试运行</button>
+        <button id="btnPyCheck" class="btn btn-sm" title="使用本机 Python AST 检查语法（不执行代码）" style="display:none">✓ 语法快检</button>
+        <button id="btnFormatJson" class="btn btn-sm" title="格式化并校验 JSON" style="display:none">格式化</button>
+        <button id="btnMinifyJson" class="btn btn-sm" title="压缩为单行 JSON" style="display:none">压缩</button>
+        <button id="btnSortJson" class="btn btn-sm" title="按 Key 递归排序 JSON" style="display:none">键排序</button>
+        <button id="btnExportHtml" class="btn btn-sm" title="导出为独立 HTML" style="display:none">导出HTML</button>
+        <button id="btnExportDocx" class="btn btn-sm" title="导出为简版 Word (.docx)" style="display:none">导出DOCX</button>
+        <button id="btnCrossDiff" class="btn btn-sm" title="与工作区其他文件、本地文件或历史备份做版本 Diff 对比" style="display:none">⇄ 跨文件对比</button>
+        <button id="btnUndo" class="btn btn-sm" title="撤销 (Ctrl+Z)" style="display:none" disabled>↶</button>
+        <button id="btnRedo" class="btn btn-sm" title="重做 (Ctrl+Y / Ctrl+Shift+Z)" style="display:none" disabled>↷</button>
+        <button id="btnOpenInWord" class="btn btn-sm" title="直接调用本机 Microsoft Word 打开此文件对照查看" style="display:none">用 Word 打开</button>
+        <button id="btnFind" class="btn btn-sm" title="查找替换 (Ctrl+F / Ctrl+H)">查找</button>
+        <button id="btnAiRewrite" class="btn btn-sm btn-ai" title="选中内容精准交由 AI 改写 (Ctrl+Shift+A)" style="display:none">✨ AI 改写</button>
+        <button id="btnAutoSave" class="btn btn-sm" title="停止编辑 1.5 秒后自动保存">自动保存:关</button>
+        <button id="btnBackups" class="btn btn-sm" title="查看并恢复自动备份" style="display:none">历史备份</button>
+        <button id="btnReload" class="btn btn-sm" title="重新从磁盘加载最新内容">刷新</button>
+        <button id="btnShortcuts" class="btn btn-sm" title="查看快捷键清单 (F1)">⌨</button>
+        <button id="btnSave" class="btn btn-sm btn-primary" title="保存修改 (Ctrl+S)" disabled>保存</button>
+      </div>
+    </header>
+
+    <div id="externalBanner" class="external-banner">
+      <span>⚡ 检测到磁盘上的文件已被外部或 AI 更新，是否同步加载最新版本？</span>
+      <div style="display:flex;gap:6px">
+        <button id="btnSyncExternal" class="btn btn-sm btn-primary">一键同步刷新</button>
+        <button id="btnDismissExternal" class="btn btn-sm btn-ghost">忽略</button>
+      </div>
+    </div>
+
+    <div id="findBar" class="find-bar">
+      <input id="findInput" class="find-input" type="text" placeholder="查找内容..." />
+      <input id="replaceInput" class="find-input" type="text" placeholder="替换为..." />
+      <label class="find-check"><input id="findCase" type="checkbox" /> 区分大小写</label>
+      <button id="btnFindNext" class="btn btn-sm">查找下一个</button>
+      <button id="btnReplaceAll" class="btn btn-sm">全部替换</button>
+      <span id="findStatus" style="font-size:11.5px;color:var(--text-secondary)"></span>
+      <button id="btnCloseFind" class="btn btn-sm btn-ghost">✕</button>
+    </div>
+
+    <div class="main-body">
+      <aside id="sidebar" class="sidebar hidden">
+        <div class="sidebar-header">
+          <div class="sidebar-nav">
+            <button id="btnUpDir" class="btn btn-sm" title="上一级目录">↑ 上级</button>
+            <button id="btnSamplesDir" class="btn btn-sm" title="切换到测试样例目录">测试目录</button>
+            <button id="btnRootDir" class="btn btn-sm" title="切换到工作区根目录">根目录</button>
+          </div>
+          <div id="dirPathLabel" class="dir-path" title=""></div>
+          <input id="fileFilterInput" class="sidebar-search" type="text" placeholder="筛选 MD / Word / py / json..." />
+        </div>
+        <div id="fileList" class="file-list"></div>
+      </aside>
+
+      <aside id="outlinePane" class="outline-pane hidden">
+        <div class="outline-header">
+          <span id="outlineTitle">大纲目录</span>
+          <button id="btnCloseOutline" class="btn btn-sm btn-ghost">✕</button>
+        </div>
+        <div id="outlineList" class="outline-list"></div>
+      </aside>
+
+      <main id="stage" class="stage">
+        <div class="empty-state">
+          <div class="empty-orb">✦</div>
+          <h2>LiveEdit 预览直改</h2>
+          <p>仅用于直接预览和修改 <strong>Markdown (.md)</strong>、<strong>Word (.docx)</strong>、<strong>Python (.py)</strong> 与 <strong>JSON (.json)</strong> 文件。</p>
+          <p style="font-size:12px;color:var(--text-tertiary)">正在等待文件载入，或从左侧文件树选择文件。</p>
+        </div>
+      </main>
+    </div>
+
+    <footer class="statusbar">
+      <span id="statusMsg" class="status-msg">就绪</span>
+      <div class="status-right">
+        <span id="statusCursor"></span>
+        <span id="statusMeta"></span>
+        <button id="btnToggleFx" class="fx-chip" title="开启或关闭视觉微交互特效">✨ 特效:开</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Backups Modal -->
+  <div id="backupsModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span>自动备份历史（可一键回滚）</span>
+        <button id="btnCloseBackups" class="btn btn-sm btn-ghost">✕</button>
+      </div>
+      <div id="backupsList" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- AI Rewrite Popover Modal -->
+  <div id="aiModal" class="modal-backdrop">
+    <div class="modal-card ai-modal-card">
+      <div class="modal-header">
+        <span>✨ AI 精准改写 / 引用</span>
+        <button id="btnCloseAiModal" class="btn btn-sm btn-ghost">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="ai-target-label" id="aiTargetLabel"></div>
+        <pre id="aiSnippetPreview" class="ai-snippet"></pre>
+        <div class="ai-presets">
+          <button class="preset-chip" data-prompt="请将这段内容润色得更专业、更简洁流畅，保留原意：">学术润色</button>
+          <button class="preset-chip" data-prompt="请精简这段表述，突出核心要点：">精简压缩</button>
+          <button class="preset-chip" data-prompt="请为这段代码补充清晰的中文注释并检查潜在边界问题：">补注释查错</button>
+          <button class="preset-chip" data-prompt="请帮我检查这段内容是否存在逻辑、格式或语法问题，并给出修改方案：">排查问题</button>
+        </div>
+        <textarea id="aiInstructionInput" class="ai-input" rows="3" placeholder="输入你希望 AI 怎么改（例如：把语气改得更正式、把参数改成可配置、帮我优化时间复杂度...）"></textarea>
+        <div class="ai-modal-actions">
+          <button id="btnAiAttachContext" class="btn btn-sm" title="作为上下文胶囊附带到你的下一条对话输入">仅附带到输入框</button>
+          <button id="btnAiSendNow" class="btn btn-sm btn-primary" title="立即将选区与修改要求发给当前对话中的 AI">立即发给 AI 改写</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cross-File Version Diff Picker Modal -->
+  <div id="compareFileModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span>⇄ 选择跨文件 / 版本对比目标</span>
+        <button id="btnCloseCompareModal" class="btn btn-sm btn-ghost">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <input id="compareFilterInput" class="find-input" style="flex:1" type="text" placeholder="搜索同类型工作区文件..." />
+          <label class="btn btn-sm" style="cursor:pointer" title="直接从本机任意目录选择一份同类型文件进行对比">
+            📂 选本地文件
+            <input id="compareLocalFileInput" type="file" style="display:none" />
+          </label>
+        </div>
+        <div id="compareFileList" class="compare-file-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shortcuts Cheat Sheet Modal -->
+  <div id="shortcutsModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span>⌨ LiveEdit 快捷键速查</span>
+        <button id="btnCloseShortcuts" class="btn btn-sm btn-ghost">✕</button>
+      </div>
+      <div class="modal-body shortcuts-grid">
+        <div class="sc-section">
+          <div class="sc-title">通用编辑</div>
+          <div class="sc-row"><span>保存修改</span><kbd>Ctrl + S</kbd></div>
+          <div class="sc-row"><span>撤销 / 重做</span><kbd>Ctrl + Z</kbd> / <kbd>Ctrl + Y</kbd></div>
+          <div class="sc-row"><span>查找 / 替换</span><kbd>Ctrl + F</kbd> / <kbd>Ctrl + H</kbd></div>
+          <div class="sc-row"><span>打开 / 关闭大纲</span><kbd>Ctrl + Shift + O</kbd></div>
+          <div class="sc-row"><span>✨ AI 精准改写</span><kbd>Ctrl + Shift + A</kbd></div>
+          <div class="sc-row"><span>切换视图标签</span><kbd>Alt + 1 / 2 / 3 / 4</kbd></div>
+          <div class="sc-row"><span>快捷键速查</span><kbd>F1</kbd></div>
+        </div>
+        <div class="sc-section">
+          <div class="sc-title">Word（.docx）专属</div>
+          <div class="sc-row"><span>加粗 / 斜体 / 下划线</span><kbd>Ctrl + B / I / U</kbd></div>
+          <div class="sc-row"><span>左 / 居中 / 右 / 两端对齐</span><kbd>Ctrl + L / E / R / J</kbd></div>
+          <div class="sc-row"><span>在下方插入新段落</span><kbd>Ctrl + Enter</kbd></div>
+          <div class="sc-row"><span>切换「Word 真机预览」</span><kbd>Ctrl + Shift + P</kbd></div>
+        </div>
+        <div class="sc-section">
+          <div class="sc-title">Python / JSON / Markdown</div>
+          <div class="sc-row"><span>Python 安全沙箱试运行</span><kbd>F5</kbd></div>
+          <div class="sc-row"><span>切换注释（Python）</span><kbd>Ctrl + /</kbd></div>
+          <div class="sc-row"><span>多光标选中下一匹配</span><kbd>Ctrl + D</kbd></div>
+          <div class="sc-row"><span>上移 / 下移当前行</span><kbd>Alt + ↑ / ↓</kbd></div>
+          <div class="sc-row"><span>向下复制 / 删除整行</span><kbd>Shift+Alt+↓</kbd> / <kbd>Ctrl+Shift+K</kbd></div>
+          <div class="sc-row"><span>Markdown 粗体/斜体/链接/公式</span><kbd>Ctrl+B/I/K</kbd> / <kbd>Ctrl+Shift+M</kbd></div>
+          <div class="sc-row"><span>JSON 一键格式化</span><kbd>Alt + Shift + F</kbd></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastStack" class="toast-stack"></div>
+
+  <!--INLINE_JS-->
+</body>
+</html>

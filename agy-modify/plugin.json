@@ -1,0 +1,14 @@
+{
+  "name": "live-edit",
+  "displayName": "LiveEdit",
+  "version": "0.6.0",
+  "description": "Offline Antigravity plugin to preview and directly edit Markdown (.md), Word (.docx), Python (.py), and JSON (.json) with CodeMirror 6, KaTeX math, lossless OOXML Word editing & batch form-fill, safe Python sandbox runner, and cross-file diff.",
+  "logo": "assets/logo.svg",
+  "homepage": "https://github.com/hopkill/antigravity-live-edit",
+  "repository": "https://github.com/hopkill/antigravity-live-edit",
+  "suggestedPrompts": [
+    "Open sample_report.docx in LiveEdit",
+    "Open sample_doc.md in LiveEdit",
+    "Open sample_config.json in LiveEdit"
+  ]
+}

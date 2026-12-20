@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "editor": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/dist/server.mjs"
+      ],
+      "env": {}
+    }
+  }
+}

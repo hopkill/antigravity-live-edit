@@ -1,0 +1,31 @@
+# Dependencies & build artifacts
+node_modules/
+agy-modify/node_modules/
+agy-modify/dist/
+dist/
+
+# Runtime backups & temporary files
+.live-edit-backups/
+*.tmp
+*.bak
+*.log
+npm-debug.log*
+
+# Local environment & secrets
+.env
+.env.*
+*.local.json
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Scratch / test outputs
+scratch/
+tmp/
+_tmp_*
