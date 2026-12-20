@@ -2778,23 +2778,42 @@ export class DocxDocumentEngine {
       const pModel = this.getParagraphModel(item.pid);
       if (!pModel || pModel.inTable || !pModel.text) continue;
 
-      // Case A: Non-underlined label ending in `：` / `:` followed by underlined run(s)
-      const firstUnderlineIdx = pModel.runs.findIndex((r) => r.underline && r.text.length > 0);
-      if (firstUnderlineIdx > 0) {
-        const prefixText = pModel.runs.slice(0, firstUnderlineIdx).map((r) => r.text).join('').trim();
-        const uText = pModel.runs.slice(firstUnderlineIdx).map((r) => r.text).join('');
-        if (/^[^：:\n]{1,18}[：:]$/.test(prefixText) && uText.length >= 3) {
-          const cleanVal = uText.replace(/[_＿\s]+/g, ' ').trim();
-          fields.push({
-            id: `ul:${pModel.pid}`,
-            kind: 'underline',
-            label: prefixText.replace(/[：:]$/, '').trim(),
-            pid: pModel.pid,
-            pids: [pModel.pid],
-            location: item.location,
-            currentValue: cleanVal,
-            isEmpty: cleanVal.length === 0,
-          });
+      // Case A: Non-underlined label(s) ending in `：` / `:` followed by underlined run group(s) (supports 1 or multiple slots per paragraph!)
+      const uGroups: Array<{ start: number; end: number }> = [];
+      let ri = 0;
+      while (ri < pModel.runs.length) {
+        if (pModel.runs[ri].underline && pModel.runs[ri].text.length > 0) {
+          const st = ri;
+          while (ri < pModel.runs.length && pModel.runs[ri].underline && pModel.runs[ri].text.length > 0) ri++;
+          uGroups.push({ start: st, end: ri });
+        } else {
+          ri++;
+        }
+      }
+      if (uGroups.length > 0) {
+        let matchedAnyGroup = false;
+        let prevEnd = 0;
+        uGroups.forEach((grp, gIdx) => {
+          const prefixText = pModel.runs.slice(prevEnd, grp.start).map((r) => r.text).join('').trim();
+          const uText = pModel.runs.slice(grp.start, grp.end).map((r) => r.text).join('');
+          prevEnd = grp.end;
+          const lblMatch = prefixText.match(/([^：:\n\s]{1,18})[：:]\s*$/);
+          if (lblMatch && uText.length >= 2) {
+            const cleanVal = uText.replace(/[_＿\s]+/g, ' ').trim();
+            fields.push({
+              id: `ul:${pModel.pid}:${gIdx}`,
+              kind: 'underline',
+              label: lblMatch[1].trim(),
+              pid: pModel.pid,
+              pids: [pModel.pid],
+              location: item.location,
+              currentValue: cleanVal,
+              isEmpty: cleanVal.length === 0,
+            });
+            matchedAnyGroup = true;
+          }
+        });
+        if (matchedAnyGroup) {
           usedPids.add(pModel.pid);
           continue;
         }
@@ -2804,7 +2823,7 @@ export class DocxDocumentEngine {
       const litMatch = pModel.text.match(/^\s*([^：:\n]{1,18})[：:]\s*([_＿—\-]{3,})\s*$/);
       if (litMatch) {
         fields.push({
-          id: `ul:${pModel.pid}`,
+          id: `ul:${pModel.pid}:0`,
           kind: 'underline',
           label: litMatch[1].trim(),
           pid: pModel.pid,
@@ -2831,16 +2850,17 @@ export class DocxDocumentEngine {
       tblCounter++;
       const tNo = tblCounter;
       tbl.rows.forEach((row, rIdx) => {
-        // Skip multi-column header rows like `姓名 | 性别 | 学号 | 年级 | 所属学院 | 联系方式`
+        // Skip standard data-table header rows (3+ columns of short headers) and odd-column non-KV tables
         if (
-          row.cells.length >= 4 &&
+          row.cells.length >= 3 &&
           row.cells.every((c) => {
             const t = c.paragraphs.map((p) => p.text).join('').trim();
-            return t.length > 0 && t.length <= 10 && looksLikeShortLabel(t);
+            return t.length > 0 && t.length <= 12 && looksLikeShortLabel(t);
           })
         ) {
           return;
         }
+        const isOddDataTable = row.cells.length >= 3 && row.cells.length % 2 === 1;
 
         let cIdx = 0;
         while (cIdx + 1 < row.cells.length) {
@@ -2851,6 +2871,7 @@ export class DocxDocumentEngine {
           const valText = valCell.paragraphs.map((p) => p.text).join('\n').trim();
 
           if (
+            (!isOddDataTable || /[：:]$/.test(labelText)) &&
             labelCell.rowspan === 1 &&
             valPara &&
             !usedPids.has(valPara.pid) &&
@@ -2911,13 +2932,17 @@ export class DocxDocumentEngine {
     this.pushUndoSnapshot();
     let changedCount = 0;
 
+    const readLiveParaText = (pEl: Element): string =>
+      getDirectChildrenByLocalName(pEl, 'r').map((r) => extractRunText(r)).join('');
+
     for (const { field, value } of validUpdates) {
       if (field.kind === 'placeholder' && field.token) {
         for (const pid of field.pids) {
           const entry = this.paragraphNodes.get(pid);
           const xmlDoc = entry ? this.partDocs.get(entry.partPath) : undefined;
-          const oldText = this.getParagraphText(pid);
-          if (!entry || !xmlDoc || !oldText.includes(field.token)) continue;
+          if (!entry || !xmlDoc) continue;
+          const oldText = readLiveParaText(entry.el);
+          if (!oldText.includes(field.token)) continue;
           const nextText = oldText.split(field.token).join(value);
           this.patchParagraphElement(xmlDoc, entry.el, nextText);
           this.modifiedNodes.add(entry.el);
@@ -2929,37 +2954,50 @@ export class DocxDocumentEngine {
         if (!entry || !xmlDoc) continue;
 
         const directRuns = getDirectChildrenByLocalName(entry.el, 'r').filter((r) => !isProtectedRun(r));
-        const underlineIdx = directRuns.findIndex((r) => {
+        const isRunUnderlined = (r: Element): boolean => {
           const rPr = getFirstDirectChild(r, 'rPr');
           const uEl = rPr ? getFirstDirectChild(rPr, 'u') : null;
-          return Boolean(uEl && isToggleOn(uEl));
-        });
+          return Boolean(uEl && isToggleOn(uEl) && extractRunText(r).length > 0);
+        };
+        const groups: Array<{ start: number; end: number }> = [];
+        let gi = 0;
+        while (gi < directRuns.length) {
+          if (isRunUnderlined(directRuns[gi])) {
+            const st = gi;
+            while (gi < directRuns.length && isRunUnderlined(directRuns[gi])) gi++;
+            groups.push({ start: st, end: gi });
+          } else {
+            gi++;
+          }
+        }
+        const idParts = field.id.split(':');
+        const slotIdx = idParts.length >= 3 ? Number(idParts[idParts.length - 1]) || 0 : 0;
+        const targetGrp = groups[slotIdx];
 
-        if (underlineIdx > 0) {
-          // Preserve the exact underlined <w:r> element (keeps <w:u w:val="single"/> + font + bold!)
-          const uRun = directRuns[underlineIdx];
-          const oldLen = directRuns.slice(underlineIdx).map((r) => extractRunText(r)).join('').length;
+        if (targetGrp) {
+          // Preserve the exact underlined <w:r> element for THIS slot without touching sibling slots!
+          const uRun = directRuns[targetGrp.start];
+          const oldLen = directRuns.slice(targetGrp.start, targetGrp.end).map((r) => extractRunText(r)).join('').length;
           const clean = value.trim();
           let padded: string;
           if (!clean) {
-            padded = ' '.repeat(Math.max(12, oldLen));
+            padded = ' '.repeat(Math.max(10, oldLen));
           } else {
-            // Visually pad to preserve a balanced underline width similar to original blank slot
             const visualChars = clean.split('').reduce((s, ch) => s + (ch.charCodeAt(0) > 127 ? 2 : 1), 0);
-            const targetWidth = Math.max(visualChars + 4, Math.min(28, oldLen));
+            const targetWidth = Math.max(visualChars + 4, Math.min(24, oldLen));
             const padTotal = Math.max(2, targetWidth - visualChars);
             const padLeft = Math.floor(padTotal / 2);
             const padRight = padTotal - padLeft;
             padded = `${' '.repeat(padLeft)}${clean}${' '.repeat(padRight)}`;
           }
           setRunText(xmlDoc, uRun, padded);
-          for (let k = underlineIdx + 1; k < directRuns.length; k++) {
+          for (let k = targetGrp.start + 1; k < targetGrp.end; k++) {
             entry.el.removeChild(directRuns[k]);
           }
           this.modifiedNodes.add(entry.el);
           changedCount++;
         } else {
-          const oldText = this.getParagraphText(field.pid);
+          const oldText = readLiveParaText(entry.el);
           const nextText = oldText.replace(/([_＿—\-]{3,})/, value || '________');
           this.patchParagraphElement(xmlDoc, entry.el, nextText);
           this.modifiedNodes.add(entry.el);
