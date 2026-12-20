@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "build": "node scripts/build.mjs",
     "install:plugin": "node scripts/build.mjs --install",
+    "package:release": "node scripts/release.mjs",
     "test": "node test/smoke-test.mjs",
     "check": "npm run typecheck && npm run build && npm test"
   },

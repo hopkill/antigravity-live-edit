@@ -1,16 +1,31 @@
 # LiveEdit — Antigravity 本地文件预览与直改插件
 
+**简体中文** | [English](README_EN.md)
+
+[![CI](https://github.com/hopkill/antigravity-live-edit/actions/workflows/ci.yml/badge.svg)](https://github.com/hopkill/antigravity-live-edit/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/badge/version-0.6.0-blue.svg)](#版本与文档)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Node.js >= 20](https://img.shields.io/badge/Node.js-%3E%3D20-339933.svg)](INSTALL.md)
 [![Offline First](https://img.shields.io/badge/CSP-100%25%20Offline-orange.svg)](SECURITY.md)
 
-**LiveEdit** 是一款基于 Google Antigravity 官方 **MCP Apps（`SEP-1865` + `com.google.antigravity/ui`）** 规范开发的本地离线插件，用于在 Antigravity 预览窗格中**直接预览、编辑、校验与对比**本地文档与脚本。
+**LiveEdit** 是一款基于 Google Antigravity 官方 **MCP Apps（`SEP-1865` + `com.google.antigravity/ui`）** 规范开发的本地离线插件，用于在 Antigravity 预览窗格中**直接预览、编辑、校验、试运行与对比**本地文档与脚本。
 
 > **严格克制的设计边界**：
 > - **仅支持 4 类文件**：Markdown（`.md` / `.markdown`）、Word（`.docx`）、Python（`.py`）、JSON（`.json`），绝不接管其他文件类型；
 > - **不占用主导航栏**：仅注册辅助面板与文件查看器入口，不向 Antigravity 左上角侧边栏注入全局目录项；
 > - **100% 离线与零隐私外泄**：单文件 `dist/app.html` 满足 `default-src 'none'` 严格 CSP（所有脚本、样式与 KaTeX `.woff2` 字体全部内嵌），无外链、无遥测、不上传任何文件内容。
+
+---
+
+## 实景界面预览
+
+| Word（`.docx`）保排版直改 & 批量填表模式 | Python（`F5`）Conda / PyCharm 沙箱试运行 |
+| :---: | :---: |
+| ![Word 保排版直改与批量填表](docs/assets/demo-word-form.png) | ![Python 多环境沙箱试运行](docs/assets/demo-python-runner.png) |
+
+| Markdown CodeMirror 6 分栏 & 离线 KaTeX 数学公式 |
+| :---: |
+| ![Markdown 分栏与离线 KaTeX 公式](docs/assets/demo-markdown-katex.png) |
 
 ---
 
@@ -45,9 +60,26 @@
 
 ---
 
-## 快速安装（3 步完成）
+## 快速安装
 
 > 详细跨平台安装、权限配置、升级与排错步骤请参阅 **[安装指南 (INSTALL.md)](INSTALL.md)**。
+
+### 方式一：GitHub Release 免编译一键安装（推荐普通用户）
+
+1. 前往 [**Releases 页面**](https://github.com/hopkill/antigravity-live-edit/releases) 下载最新版 `live-edit-v0.6.0-plugin.zip` 并解压；
+2. 进入解压后的 `live-edit` 目录运行一键安装脚本（将路径替换为你的工作区根目录）：
+
+```powershell
+# Windows (PowerShell)
+.\install.ps1 -Root "D:\YourWorkspace"
+```
+
+```bash
+# macOS / Linux
+./install.sh --root "$HOME/Workspace"
+```
+
+### 方式二：源码克隆构建安装（推荐开发者）
 
 ### 前置条件
 - **Node.js `>= 20.0.0`**（含 `npm`）

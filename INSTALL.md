@@ -21,7 +21,28 @@ node -v
 
 ---
 
-## 2. 克隆源码并构建安装
+## 2. 安装方式（任选其一）
+
+### 方式 A：下载 GitHub Release 预编译包（无需编译，30 秒装好）
+
+1. 从 [**Releases 页面**](https://github.com/hopkill/antigravity-live-edit/releases) 下载 `live-edit-v0.6.0-plugin.zip`（可配合同页的 `SHA256SUMS.txt` 校验完整性）并解压；
+2. 运行内置跨平台安装脚本（将工作区路径替换为允许 LiveEdit 读写的根目录）：
+
+```powershell
+# Windows (PowerShell)
+cd live-edit
+.\install.ps1 -Root "D:\Workspace"
+```
+
+```bash
+# macOS / Linux
+cd live-edit
+./install.sh --root "$HOME/Workspace"
+```
+
+---
+
+### 方式 B：克隆源码并本地构建安装
 
 ### Windows（PowerShell）
 

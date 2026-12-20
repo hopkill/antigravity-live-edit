@@ -2,7 +2,9 @@
 node_modules/
 live-edit/node_modules/
 live-edit/dist/
+live-edit/release/
 dist/
+release/
 
 # Runtime backups & temporary files
 .live-edit-backups/
