@@ -60,8 +60,8 @@
 **Windows（PowerShell）：**
 
 ```powershell
-git clone https://github.com/hopkill/antigravity-live-edit.git live-edit
-cd live-edit\agy-modify
+git clone https://github.com/hopkill/antigravity-live-edit.git
+cd antigravity-live-edit\live-edit
 npm.cmd install
 # 将 <你的工作区绝对路径> 替换为允许 LiveEdit 读写的根目录（例如 D:\Workspace）
 npm.cmd run install:plugin -- --root "<你的工作区绝对路径>"
@@ -70,8 +70,8 @@ npm.cmd run install:plugin -- --root "<你的工作区绝对路径>"
 **macOS / Linux：**
 
 ```bash
-git clone https://github.com/hopkill/antigravity-live-edit.git live-edit
-cd live-edit/agy-modify
+git clone https://github.com/hopkill/antigravity-live-edit.git
+cd antigravity-live-edit/live-edit
 npm install
 # 将 <your-workspace-path> 替换为允许 LiveEdit 读写的根目录（例如 ~/Workspace）
 npm run install:plugin -- --root "<your-workspace-path>"
@@ -115,7 +115,7 @@ npm run install:plugin -- --root "<your-workspace-path>"
 ├── CONTRIBUTING.md           # 本地开发与贡献指南
 ├── THIRD_PARTY_NOTICES.md    # 第三方开源依赖许可声明
 ├── LICENSE                   # MIT 开源许可证
-├── agy-modify/               # LiveEdit 插件源码与构建工程
+├── live-edit/                # LiveEdit 插件源码与构建工程
 │   ├── plugin.json           # Antigravity 插件清单
 │   ├── mcp_config.json       # MCP Server 默认模板（零硬编码本机路径）
 │   ├── package.json          # 依赖与构建脚本

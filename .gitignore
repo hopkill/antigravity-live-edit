@@ -1,7 +1,7 @@
 # Dependencies & build artifacts
 node_modules/
-agy-modify/node_modules/
-agy-modify/dist/
+live-edit/node_modules/
+live-edit/dist/
 dist/
 
 # Runtime backups & temporary files

@@ -170,13 +170,4 @@ if (process.argv.includes('--install')) {
   if (!cliRoot && !existingEnv.LIVE_EDIT_ROOT) {
     console.log('Tip: pass --root "<your-workspace-path>" to restrict LiveEdit to a specific workspace directory.');
   }
-
-  const legacyDir = path.join(pluginsRoot, 'agy-modify');
-  if (fs.existsSync(legacyDir)) {
-    try {
-      fs.rmSync(legacyDir, { recursive: true, force: true });
-    } catch {
-      // ignore if held
-    }
-  }
 }

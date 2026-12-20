@@ -8,7 +8,7 @@
 
 1. 克隆仓库并安装依赖：
    ```bash
-   cd agy-modify
+   cd live-edit
    npm install
    ```
 2. 类型检查、离线单文件打包与自动化冒烟测试：

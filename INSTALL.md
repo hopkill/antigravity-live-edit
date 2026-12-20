@@ -29,8 +29,8 @@ node -v
 
 ```powershell
 # 1. 克隆仓库
-git clone https://github.com/hopkill/antigravity-live-edit.git live-edit
-cd live-edit\agy-modify
+git clone https://github.com/hopkill/antigravity-live-edit.git
+cd antigravity-live-edit\live-edit
 
 # 2. 安装依赖
 npm.cmd install
@@ -44,8 +44,8 @@ npm.cmd run install:plugin -- --root "D:\Workspace"
 
 ```bash
 # 1. 克隆仓库
-git clone https://github.com/hopkill/antigravity-live-edit.git live-edit
-cd live-edit/agy-modify
+git clone https://github.com/hopkill/antigravity-live-edit.git
+cd antigravity-live-edit/live-edit
 
 # 2. 安装依赖
 npm install
@@ -80,7 +80,7 @@ npm run install:plugin -- --root "$HOME/Workspace"
 
 ## 4. 运行自检测试（推荐）
 
-在 `agy-modify` 目录下运行内置自动化测试，验证 MCP 协议握手、CSP 安全策略、4 格式白名单、Python 沙箱与 `.docx` 保排版往返读写：
+在 `live-edit` 目录下运行内置自动化测试，验证 MCP 协议握手、CSP 安全策略、4 格式白名单、Python 沙箱与 `.docx` 保排版往返读写：
 
 ```powershell
 # Windows PowerShell
@@ -116,7 +116,7 @@ npm test
 
 ```bash
 git pull
-cd agy-modify
+cd live-edit
 npm install
 npm run install:plugin
 ```
